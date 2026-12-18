@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>人工生命研究会 | ALife Japan</title>
+  <meta name="description" content="人工知能学会 第二種研究会「人工生命研究会」（SIG-ALIFE）の紹介、ワークショップの募集案内・プログラム・発表資料、関連イベントの開催情報、研究会運営委員会の幹事と連絡先。">
+  <link rel="icon" href="assets/favicon.png" type="image/png">
+  <link rel="apple-touch-icon" href="assets/webclip.png">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="main.js"></script>
+</head>
+<body id="about">
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true" width="0" height="0">
+    <symbol id="pin" viewBox="0 0 24 24">
+      <path d="M20 10c0 5.1-8 12-8 12S4 15.1 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/>
+    </symbol>
+    <symbol id="screen" viewBox="0 0 24 24">
+      <rect x="2" y="4" width="20" height="13.5" rx="2"/><path d="M12 18v3m-4 0h8"/>
+    </symbol>
+    <symbol id="arrow" viewBox="0 0 24 24">
+      <path d="M3 12h17m-7-7 7 7-7 7"/>
+    </symbol>
+  </svg>
+  <header class="masthead">
+    <div class="wrap bar">
+      <a class="brand" href="#about" lang="en"><img src="assets/alife_logo.svg" width="269" height="76" alt="ALife Japan"></a>
+    </div>
+  </header>
+  <main>
+    <section class="hero" aria-labelledby="title">
+      <div class="wrap hero-inner">
+        <div class="intro">
+          <p class="eyebrow" lang="en">JSAI SIG-ALIFE</p>
+          <h1 id="title">人工生命研究会</h1>
+          <p class="summary">「人工生命（Artificial Life）」とは、コンピュータの力を借りながら、生きたシステムをゼロから構築することで「生命」の本質を探り、生命が持つ基本原理について構成論的に研究する分野です。自律性、進化、意識など、生命的なふるまいを特徴づけるあらゆる現象を探求し、生命性をもったシステム、生命的なアルゴリズムを生成し、イノベーションを創出します。</p>
+          <p class="summary">人工知能学会・第二種研究会である『人工生命研究会』は、日本の人工生命研究の普及・発展を目指し、情報学、物理学、生物学、化学、社会科学などの様々な分野の研究者により活発に情報共有・議論を行う場を提供することを目的としています。</p>
+        </div>
+        <div class="art">
+          <canvas id="organism" aria-hidden="true"></canvas>
+          <button type="button" id="motion" hidden aria-label="アニメーションを一時停止">
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path class="pause" d="M6 4h2.5v12H6zm5.5 0H14v12h-2.5z"/>
+              <path class="play" d="M6 3.6 16 10 6 16.4z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap workshops" id="workshops" aria-labelledby="workshops-title">
+      <div class="section-heading">
+        <h2 id="workshops-title">開催情報</h2>
+        <label class="filter" hidden>
+          <select aria-label="開催年で絞り込む" aria-controls="records">
+            <option value="">すべての年</option>
+          </select>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+        </label>
+      </div>
+      <ul class="records" id="records">
+        <li>
+          <a class="workshop" href="events/the-11th-artificial-life-research-meeting/index.html">
+            <span class="cover" aria-hidden="true"></span>
+            <time datetime="2026-12-04">2026.12.04</time>
+            <span class="event-name">第11回 人工生命研究会</span>
+            <span class="venue"><svg aria-hidden="true"><use href="#pin"/></svg><span>慶應義塾大学 日吉キャンパス</span></span>
+            <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+        </li>
+        <li>
+          <a class="workshop" href="events/the-10th-artificial-life-research-meeting/index.html">
+            <span class="cover" aria-hidden="true"></span>
+            <time datetime="2025-12-02">2025.12.02</time>
+            <span class="event-name">第10回 人工生命研究会</span>
+            <span class="venue"><svg aria-hidden="true"><use href="#pin"/></svg><span>慶應義塾大学 日吉キャンパス <span class="online">＋ オンライン</span></span></span>
+            <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+        </li>
+        <li>
+          <a class="workshop" href="https://2025.alife.org/">
+            <span class="cover" aria-hidden="true"></span>
+            <time datetime="2025-10-06">2025.10.06–10</time>
+            <span class="event-name" lang="en">The Artificial Life Conference "ALife2025"</span>
+            <span class="venue"><svg aria-hidden="true"><use href="#pin"/></svg><span>京都</span></span>
+            <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+        </li>
+        <li>
+          <a class="workshop" href="events/the-9th-artificial-life-research-meeting/index.html">
+            <span class="cover" aria-hidden="true"></span>
+            <time datetime="2024-12-20">2024.12.20</time>
+            <span class="event-name">第9回 人工生命研究会</span>
+            <span class="venue"><svg aria-hidden="true"><use href="#pin"/></svg><span>慶應義塾大学 日吉キャンパス <span class="online">＋ オンライン</span></span></span>
+            <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+        </li>
+        <li>
+          <a class="workshop" href="events/the-8th-artificial-life-research-meeting/index.html">
+            <span class="cover" aria-hidden="true"></span>
+            <time datetime="2023-11-25">2023.11.25</time>
+            <span class="event-name">第8回 人工生命研究会</span>
+            <span class="venue"><svg aria-hidden="true"><use href="#pin"/></svg><span>慶應義塾大学 矢上キャンパス <span class="online">＋ オンライン</span></span></span>
+            <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+        </li>
+        <li>
+          <a class="workshop" href="events/the-7th-artificial-life-research-meeting/index.html">
+            <span class="cover" aria-hidden="true"></span>
+            <time datetime="2023-09-30">2023.09.30</time>
+            <span class="event-name">第7回 人工生命研究会</span>
+            <span class="venue"><svg aria-hidden="true"><use href="#pin"/></svg><span>Cross Labs（京都） <span class="online">＋ オンライン</span></span></span>
+            <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+        </li>
+        <li>
+          <a class="workshop" href="events/the-6th-artificial-life-research-meeting/index.html">
+            <span class="cover" aria-hidden="true"></span>
+            <time datetime="2023-02-21">2023.02.21</time>
+            <span class="event-name">第6回 人工生命研究会</span>
+            <span class="venue"><svg aria-hidden="true"><use href="#pin"/></svg><span>つくば co-en <span class="online">＋ オンライン</span></span></span>
+            <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+        </li>
+        <li>
+          <a class="workshop" href="events/commemorative-trilogy-for-the-paperback-edition-of-smooth-society-and-its-enemies-organized-by-the-artificial-life-research-group/index.html">
+            <span class="cover" aria-hidden="true"></span>
+            <time datetime="2022-12-05">2022.12.05</time>
+            <span class="event-name">人工生命研究会主催『なめらかな社会とその敵』文庫化記念鼎談</span>
+            <span class="venue"><svg aria-hidden="true"><use href="#screen"/></svg><span>オンライン（Zoom）</span></span>
+            <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+        </li>
+        <li>
+          <a class="workshop" href="events/the-5th-artificial-life-research-meeting/index.html">
+            <span class="cover" aria-hidden="true"></span>
+            <time datetime="2022-11-23">2022.11.23</time>
+            <span class="event-name">第5回 人工生命研究会</span>
+            <span class="venue"><svg aria-hidden="true"><use href="#pin"/></svg><span>慶應義塾大学 矢上キャンパス <span class="online">＋ オンライン</span></span></span>
+            <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+        </li>
+        <li>
+          <a class="workshop" href="events/the-4th-artificial-life-research-meeting/index.html">
+            <span class="cover" aria-hidden="true"></span>
+            <time datetime="2022-07-01">2022.07.01</time>
+            <span class="event-name">第4回 人工生命研究会</span>
+            <span class="venue"><svg aria-hidden="true"><use href="#screen"/></svg><span>オンライン</span></span>
+            <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+        </li>
+        <li>
+          <a class="workshop" href="events/the-3rd-artificial-life-research-meeting/index.html">
+            <span class="cover" aria-hidden="true"></span>
+            <time datetime="2022-03-28">2022.03.28</time>
+            <span class="event-name">第3回 人工生命研究会</span>
+            <span class="venue"><svg aria-hidden="true"><use href="#screen"/></svg><span>オンライン</span></span>
+            <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+        </li>
+        <li>
+          <a class="workshop" href="events/the-2nd-artificial-life-research-meeting/index.html">
+            <span class="cover" aria-hidden="true"></span>
+            <time datetime="2021-12-06">2021.12.06</time>
+            <span class="event-name">第2回 人工生命研究会</span>
+            <span class="venue"><svg aria-hidden="true"><use href="#screen"/></svg><span>オンライン</span></span>
+            <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+        </li>
+        <li>
+          <a class="workshop" href="events/the-1st-artificial-life-research-meeting/index.html">
+            <span class="cover" aria-hidden="true"></span>
+            <time datetime="2021-07-17">2021.07.17</time>
+            <span class="event-name">第1回 人工生命研究会</span>
+            <span class="venue"><svg aria-hidden="true"><use href="#screen"/></svg><span>YouTube Live</span></span>
+            <svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg>
+          </a>
+        </li>
+      </ul>
+    </section>
+
+    <section class="wrap committee" id="committee" aria-labelledby="committee-title">
+      <div>
+        <h2 id="committee-title">研究会運営委員会 <span class="year">2026年度</span></h2>
+        <!-- 役職は人工知能学会 第41回総会資料 PDF 66ページ、所属は2026年12月時点 -->
+        <dl class="people">
+          <div><dt>主査</dt><dd>岡 瑞起<span>（千葉工業大学）</span></dd></div>
+          <div><dt>主幹事</dt><dd>橋本 康弘<span>（会津大学）</span></dd></div>
+          <div>
+            <dt>幹事</dt>
+            <dd>鈴木 麗璽<span>（名古屋大学）</span></dd>
+            <dd lang="en">Olaf Witkowski<span>（NOOMA Labs）</span></dd>
+            <dd>鈴木 啓介<span>（北海道大学）</span></dd>
+            <dd>一ノ瀬 元喜<span>（静岡大学）</span></dd>
+            <dd>西本 恵太<span>（明治大学）</span></dd>
+            <dd>小島 大樹<span>（千葉工業大学）</span></dd>
+          </div>
+        </dl>
+      </div>
+      <div id="contact">
+        <h3>運営委員会へのお問い合わせ</h3>
+        <address><a href="mailto:alife-japan+owner@groups.io">alife-japan+owner@groups.io</a></address>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <small lang="en">© ALife Japan</small>
+    <a href="#about" class="to-top" aria-label="ページ上部へ戻る"><svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
+  </footer>
+</body>
+</html>
