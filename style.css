@@ -47,12 +47,13 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.65; stro
   mask-image: linear-gradient(to right, transparent 8%, #000 98%);
 }
 .hero-inner {
+  --title-size: clamp(38px, 4.1vw, 56px);
+  --hero-pad: clamp(28px, 2.6vw, 40px);
+  container-type: inline-size;
   position: relative;
-  display: flex;
-  align-items: center;
-  padding-block: clamp(28px, 2.6vw, 40px);
+  padding-block: var(--hero-pad);
 }
-.intro { width: 55%; position: relative; z-index: 1; }
+.intro { width: 55%; position: relative; }
 .eyebrow {
   display: flex;
   align-items: center;
@@ -63,11 +64,17 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.65; stro
 }
 .eyebrow::before { content: ""; width: 34px; height: 2px; background: currentColor; }
 h1 {
-  font-size: clamp(38px, 4.1vw, 56px);
+  font-size: var(--title-size);
   margin: 10px 0 16px -.035em;
   letter-spacing: .025em;
   line-height: 1.3;
   font-weight: 700;
+}
+#title {
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  text-shadow: 0 0 .1em #fff, 0 0 .22em #ffffffb3;
 }
 .summary {
   font-size: clamp(14px, 1.16vw, 15px);
@@ -77,8 +84,17 @@ h1 {
   line-break: strict;
 }
 .summary + .summary { margin-top: .65em; }
-.art { position: absolute; inset: 0 -5% 0 55%; display: flex; align-items: center; }
-#organism { display: block; width: 100%; height: min(100%, 38vw); }
+.art { position: absolute; inset: 0 0 0 21%; pointer-events: none; }
+#organism {
+  display: block;
+  width: min(50vw + 29cqw, 116cqw);
+  height: 100%;
+  /* Keep the text column clear, with a soft opening behind the title. */
+  mask-image:
+    linear-gradient(to right, transparent 34cqw, #000 43cqw),
+    radial-gradient(ellipse 38cqw calc(var(--hero-pad) + 30px + 1.55 * var(--title-size)) at 37cqw 0,
+      #000 45%, transparent);
+}
 #motion, .to-top {
   display: grid;
   place-items: center;
@@ -91,7 +107,15 @@ h1 {
   padding: 0;
   transition: background .2s, border-color .2s, color .2s;
 }
-#motion { position: absolute; right: 10%; bottom: 18px; width: 34px; height: 34px; }
+#motion {
+  position: absolute;
+  right: 0;
+  bottom: 18px;
+  width: 34px;
+  height: 34px;
+  background: #ffffffe0;
+  pointer-events: auto;
+}
 #motion:hover, .to-top:hover { color: var(--blue); border-color: var(--blue); background: #fff; }
 #motion svg { width: 17px; fill: currentColor; stroke: none; }
 #motion:not(.paused) .play, #motion.paused .pause { display: none; }
@@ -232,15 +256,25 @@ footer { border-top: 1px solid var(--line); min-height: 78px; color: var(--muted
 @media (max-width: 740px) {
   :root { --gutter: 6vw; }
   .bar { min-height: 54px; }
-  .hero-inner { flex-direction: column; padding-block: 20px 0; }
+  .hero-inner { --title-size: clamp(31px, 8.8vw, 40px); padding-block: 20px; }
   .hero::before { mask-image: linear-gradient(transparent 10%, #000 100%); }
   .intro { width: 100%; }
-  h1 { font-size: clamp(31px, 8.8vw, 40px); margin: 8px 0 12px; }
+  #title { margin: 8px 0 0; }
   .eyebrow { font-size: 12px; gap: 12px; }
   .eyebrow::before { width: 28px; }
   .summary { line-height: 1.65; letter-spacing: 0; }
-  .art { position: relative; inset: auto; width: min(100%, 390px); height: min(42vw, 190px); }
-  #organism { height: 100%; }
+  .art {
+    position: relative;
+    inset: auto;
+    height: clamp(155px, 51vw, 245px);
+    margin: calc(-1.75 * var(--title-size)) 0 12px;
+  }
+  #organism {
+    width: 100vw;
+    margin-left: calc(50% - 50vw);
+    mask-image: linear-gradient(transparent 4%, #0006 calc(1.5 * var(--title-size)),
+      #000 calc(2.3 * var(--title-size)), #000 92%, transparent);
+  }
   #motion { right: 0; bottom: 12px; }
   .workshops { padding-top: 16px; }
   .people div:last-child { grid-template-columns: repeat(2, max-content); }

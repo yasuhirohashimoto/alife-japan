@@ -223,6 +223,7 @@ function drawFlock(canvas) {
   if (!context) return;
   const control = document.querySelector("#motion");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const stacked = window.matchMedia("(max-width: 740px)");
   const area = canvas.clientWidth * canvas.clientHeight;
   const count = Math.max(1800, Math.min(3600, Math.round(area / 52)));
   const { x, y, z, vx, vy, vz, size, bank, advance, step, speed } = makeFlock(count);
@@ -232,10 +233,11 @@ function drawFlock(canvas) {
   const heads = new Int16Array(layers), next = new Int16Array(count);
   const colors = Array.from({ length: layers }, (_, i) =>
     `hsl(${195 + 2.28*i} 91% ${50 - .82*i}% / ${.62 + .024*i})`);
-  let remainder = 0;
+  let remainder = 0, span = 0;
   function render() {
     const { width, height } = canvas;
-    const scale = Math.sqrt(width * height / (count * 54));
+    const mobile = stacked.matches;
+    const scale = Math.sqrt(span * height / (count * 54));
     const lag = step - remainder;
     heads.fill(-1);
     for (let i = 0; i < count; i++) {
@@ -250,10 +252,12 @@ function drawFlock(canvas) {
       context.lineWidth = scale * (1.22 + .052 * layer);
       context.beginPath();
       for (let i = heads[layer]; i >= 0; i = next[i]) {
-        // Interpolate between physics updates in a fixed, gently compressed view.
+        // Fixed framing lets birds cross the edges without tracking the flock.
         const depth = 1 + .017 * (z[i] - (vz[i]-speed)*lag);
-        const px = width * (.5 + .49 * Math.tanh((x[i] - vx[i]*lag) * depth / 23));
-        const py = height * (.5 + .49 * Math.tanh((y[i] - vy[i]*lag) * depth / 15));
+        const u = (x[i] - vx[i]*lag) * depth / 23;
+        const v = (y[i] - vy[i]*lag) * depth / 15;
+        const px = span * (mobile ? .5 + .54*u : .63 - .42*u + .16*v);
+        const py = height * (.47 + .54*v);
         const tilt = bank[i] + .04 * vy[i];
         const r = scale * size[i] * depth * (.87 + .51 * Math.abs(tilt)) / Math.sqrt(1 + tilt*tilt);
         context.moveTo(px-r, py-tilt*r);
@@ -292,6 +296,8 @@ function drawFlock(canvas) {
     const ratio = Math.min(window.devicePixelRatio, 2);
     canvas.width = Math.round(canvas.clientWidth * ratio);
     canvas.height = Math.round(canvas.clientHeight * ratio);
+    // On wide screens the extra canvas is just room for the flock to fly out.
+    span = Math.min(canvas.width, canvas.parentElement.clientWidth * ratio * 1.12);
     render();
   }).observe(canvas);
   new IntersectionObserver(([entry]) => {
