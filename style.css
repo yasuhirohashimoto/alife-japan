@@ -55,14 +55,27 @@ svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.65; stro
 }
 .intro { width: 55%; position: relative; }
 .eyebrow {
+  position: relative;
+  z-index: 1;
   display: flex;
-  align-items: center;
-  gap: 14px;
-  font: 600 12px/1.4 var(--latin);
-  letter-spacing: .14em;
+  flex-wrap: wrap;
+  gap: .2em .45em;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: .04em;
   color: var(--blue);
+  text-shadow: 0 0 2px #fff, 0 0 5px #fff;
 }
-.eyebrow::before { content: ""; width: 34px; height: 2px; background: currentColor; }
+.eyebrow span { white-space: nowrap; }
+.eyebrow [lang="en"] { font-family: var(--latin); letter-spacing: .09em; }
+.eyebrow a {
+  padding-block: 4px;
+  text-decoration: underline;
+  text-decoration-color: #1458dc80;
+  text-underline-offset: .25em;
+}
+.eyebrow a:hover, .eyebrow a:focus-visible { text-decoration-color: currentColor; }
 h1 {
   font-size: var(--title-size);
   margin: 10px 0 16px -.035em;
@@ -260,8 +273,8 @@ footer { border-top: 1px solid var(--line); min-height: 78px; color: var(--muted
   .hero::before { mask-image: linear-gradient(transparent 10%, #000 100%); }
   .intro { width: 100%; }
   #title { margin: 8px 0 0; }
-  .eyebrow { font-size: 12px; gap: 12px; }
-  .eyebrow::before { width: 28px; }
+  .eyebrow { column-gap: .35em; letter-spacing: normal; }
+  .eyebrow [lang="en"] { letter-spacing: .025em; }
   .summary { line-height: 1.65; letter-spacing: 0; }
   .art {
     position: relative;
