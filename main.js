@@ -37,181 +37,253 @@ function drawCover(element, index) {
 }
 document.querySelectorAll(".cover").forEach(drawCover);
 
-// A turn travels along the flock. Each section banks around its own flight direction.
+// A visual model, not a reproduction of measured trajectories.
+// Local escape propagation: Papadopoulou et al. (2026), doi:10.1038/s42003-026-10173-4.
+// Nonlinear speed control: Cavagna et al. (2022), doi:10.1038/s41467-022-29883-4.
+// Coordinates are in metres relative to a window moving at steady cruise speed.
+// Positions are free: birds exchange neighbours as they shear past one another.
+function makeFlock(count) {
+  const { random, sin, cos, sqrt, floor, max, min } = Math;
+  const field = () => new Float32Array(count);
+  const x = field(), y = field(), z = field();
+  const vx = field(), vy = field(), vz = field();
+  const ax = field(), ay = field(), az = field();
+  const phase = field(), size = field(), reaction = field();
+  const start = field(), sign = field(), bank = field(), cruise = field();
+  const speed = 9;
+  const step = 1 / 30;
+  let tick = 0;
+
+  // A loose, thick aggregation, with small variations in individual speed.
+  for (let i = 0; i < count; i++) {
+    let a, b, c;
+    do {
+      a = 2 * random() - 1;
+      b = 2 * random() - 1;
+      c = 2 * random() - 1;
+    } while (a*a + b*b + c*c > 1);
+    const spread = .91 + .36 * random() ** 5;
+    x[i] = 21 * (a + .21*(1-a*a)) * spread + 2 * c;
+    y[i] = (5.8 * b + 1.8 * c + 3.7 * sin(4.8 * a + .56) - 6.7 * a) * spread;
+    z[i] = 7.8 * c * spread + 4 * sin(4 * a - .8);
+    vx[i] = -.35 + b * 2.5 + sin(3 * c);
+    vy[i] = -2.7 * cos(3 * a) + c;
+    vz[i] = speed + b + .8 * random();
+    phase[i] = 2 * Math.PI * random();
+    cruise[i] = 10.4 + .28 * sin(phase[i]);
+    size[i] = .72 + random() * .6;
+    reaction[i] = .045 + .05 * random();
+    start[i] = -10;
+  }
+
+  // Keep up to seven visible neighbours. Rebuild one third of the lists per tick.
+  const k = 7;
+  const near = new Int16Array(count * k);
+  const dist = new Float32Array(k);
+  const cells = new Int16Array(32 * 32 * 32);
+  const next = new Int16Array(count);
+  // A 32-cell span exceeds the flight area. Distances are always in world space.
+  const key = (a, b, c) => (a & 31) + ((b & 31) << 5) + ((c & 31) << 10);
+  const width = 1.85;
+  function sense() {
+    cells.fill(-1);
+    for (let i = 0; i < count; i++) {
+      const cell = key(floor(x[i]/width), floor(y[i]/width), floor(z[i]/width));
+      next[i] = cells[cell];
+      cells[cell] = i;
+    }
+    const stride = tick ? 3 : 1;
+    for (let i = tick % stride; i < count; i += stride) {
+      const a = floor(x[i]/width), b = floor(y[i]/width), c = floor(z[i]/width);
+      const base = i * k;
+      const blindCone = .84 * (vx[i]**2 + vy[i]**2 + vz[i]**2);
+      let n = 0;
+      for (let u = a-1; u <= a+1; u++) {
+        for (let v = b-1; v <= b+1; v++) {
+          for (let w = c-1; w <= c+1; w++) {
+            for (let j = cells[key(u,v,w)]; j >= 0; j = next[j]) {
+              if (i === j) continue;
+              const dx = x[j]-x[i], dy = y[j]-y[i], dz = z[j]-z[i];
+              const d = dx*dx + dy*dy + dz*dz;
+              if (d > 36 || (n === k && d >= dist[k-1])) continue;
+              const dot = dx*vx[i] + dy*vy[i] + dz*vz[i];
+              if (dot < 0 && dot*dot > d*blindCone) continue;
+              let q = min(n, k-1);
+              while (q && dist[q-1] > d) {
+                dist[q] = dist[q-1];
+                near[base + q] = near[base + q-1];
+                q--;
+              }
+              dist[q] = d;
+              near[base+q] = j;
+              if (n < k) n++;
+            }
+          }
+        }
+      }
+      if (n < k) near[base+n] = -1;
+    }
+  }
+
+  // Only a small patch at the edge reacts first. Each bird can join a wave once.
+  let cue = .5, lastCue = 0, dive = 1, turn = 1;
+  function alarm(t) {
+    lastCue = t;
+    cue = t + 2.9 + random() * 2.2;
+    const side = random() < .5 ? 1 : -1;
+    const level = 12 * random() - 6;
+    const flank = 14 * random() - 7;
+    const fork = random() < .53;
+    dive = random() > .34 ? 1 : -.83;
+    turn = -side * (.4 + .65 * random());
+    let closest = Infinity, seed = 0;
+    for (let i = 0; i < count; i++) {
+      const d = (x[i] - side*22)**2 + (y[i]-level)**2 + (z[i]-flank)**2;
+      if (d < closest) {
+        closest = d;
+        seed = i;
+      }
+    }
+    for (let i = 0; i < count; i++) {
+      const d = (x[i]-x[seed])**2 + (y[i]-y[seed])**2 + (z[i]-z[seed])**2;
+      if (d < 34) start[i] = t + reaction[i];
+      sign[i] = fork && z[i] < flank * .4 ? -.75 : 1;
+    }
+  }
+
+  function advance() {
+    const t = tick * step;
+    sense();
+    if (t >= cue) alarm(t);
+    for (let i = 0; i < count; i++) {
+      const a = x[i], b = y[i], c = z[i];
+      const u = vx[i], v = vy[i], w = vz[i];
+      let dx = 0, dy = 0, dz = 0, du = 0, dv = 0, dw = 0;
+      let n = 0;
+      for (let q = i*k; q < i*k+k; q++) {
+        const j = near[q];
+        if (j < 0) break;
+        const rx = x[j]-a, ry = y[j]-b, rz = z[j]-c;
+        const r = sqrt(rx*rx + ry*ry + rz*rz + .0001);
+        const push = 10 * min(0, r-1.36) / r + .43 * max(0, r-1.83) / r;
+        dx += rx*push;
+        dy += ry*push;
+        dz += rz*push;
+        du += vx[j]-u;
+        dv += vy[j]-v;
+        dw += vz[j]-w;
+        if (start[i] < lastCue && start[j] >= lastCue && start[j] <= t && t < start[j] + .28) {
+          start[i] = t + reaction[i];
+        }
+        n++;
+      }
+      // Small differences relax gently, while sharper turns recruit neighbours faster.
+      const mean = 1 / max(1, n);
+      const align = mean * (4 + min(5, .16 * (du*du+dv*dv+dw*dw)*mean*mean));
+      const age = t - start[i];
+      // A quick bank precedes the longer dive or climbing turn.
+      const roll = age > 0 && age < .55 ? turn * sign[i] * sin(Math.PI * age / .55) : 0;
+      const pulse = age > 0 && age < 1.2 ? sign[i] * sin(Math.PI * age / 1.2) : 0;
+      const noise = phase[i] + t * 2.7;
+      const norm = sqrt(u*u + v*v + w*w);
+      const delta = cruise[i] - norm;
+      const thrust = (.55 + .22*delta*delta) * delta / max(1, norm);
+      // Local changes in airflow break symmetry. Soft confinement keeps the flock
+      // in view without moving the camera or assigning target positions.
+      const gustX = 4.3*sin(.83*t + c*.31 + b*.14) + 1.7*cos(noise);
+      const gustY = 3.6*sin(1.17*t + .17*a + c*.21) + 1.45*cos(.33*t - .38*a + b*.13) + 1.8*sin(noise);
+      const gustZ = 3.2*cos(.78*t - b*.32 + a*.15) + 1.4*sin(1.3*noise);
+      const fx = dx + du*align + thrust*u + 4 * roll + 5 * turn * pulse
+        - .04*a - .51*u - .0003*a*a*a + gustX;
+      const fy = dy + dv*align + thrust*v + 13 * dive * pulse
+        - .34*b - .68*v - .003*b*b*b + gustY;
+      const fz = dz + dw*align + thrust*w
+        - .3*c - .67*(w-speed) - .002*c*c*c + gustZ;
+      const cap = min(1, 17/sqrt(fx*fx + fy*fy + fz*fz));
+      ax[i] = fx*cap;
+      ay[i] = fy*cap;
+      az[i] = fz*cap;
+      bank[i] += .3 * (ax[i] / 9.81 + .65 * roll - bank[i]);
+    }
+    for (let i = 0; i < count; i++) {
+      vx[i] += step * ax[i];
+      vy[i] += step * ay[i];
+      vz[i] += step * az[i];
+      x[i] += step * vx[i];
+      y[i] += step * vy[i];
+      z[i] += step * (vz[i] - speed);
+    }
+    tick++;
+  }
+  return { x, y, z, vx, vy, vz, size, bank, advance, step, speed };
+}
+
 function drawFlock(canvas) {
   const context = canvas.getContext("2d");
   if (!context) return;
   const control = document.querySelector("#motion");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const { sin, cos, random } = Math;
-  // Scatter the birds through an ellipsoid with a denser front and loose edges.
-  const birds = [];
-  while (birds.length < 8400) {
-    const u = 2 * random() - 1, v = 2 * random() - 1, w = 2 * random() - 1;
-    if (u * u + v * v + w * w > 1) continue;
-    const spread = .87 + .39 * random() ** 4;
-    birds.push({
-      u: u * spread + .19 * (1 - u * u), v: v * spread, w: w * spread,
-      phase: random() * 6.28, rate: 1.5 + random() * 1.8, size: .72 + .62 * random(),
-      x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0
-    });
-  }
+  const area = canvas.clientWidth * canvas.clientHeight;
+  const count = Math.max(1800, Math.min(3600, Math.round(area / 52)));
+  const { x, y, z, vx, vy, vz, size, bank, advance, step, speed } = makeFlock(count);
 
-  // Integrate the heading along the flight path, with turns reaching the tail last.
-  const sections = Array.from({ length: 201 }, () => ({}));
-  function steer(t) {
-    let x = 0, y = 0, z = 0;
-    for (let i = 0; i < sections.length; i++) {
-      const u = (i - 100) / 64;
-      const time = t + 1.12 * u;
-      const yaw = .54 * time + .72 * sin(1.08 * time - .2) + .31 * cos(.66 * time);
-      const pitch = -.65 * cos(1.78 * time - .35) - .3 * sin(3.1 * time + .28);
-      const bank = 1.21 * sin(1.31 * time - .35) + .64 * cos(2.64 * time + t * .38);
-      const a = cos(yaw), b = sin(yaw), c = cos(pitch), d = sin(pitch);
-      const s = sections[i];
-      s.x = x;
-      s.y = y;
-      s.z = z;
-      // Local side and up vectors, rotated around the direction of flight.
-      const p = cos(bank), q = sin(bank);
-      s.sideX = -b * p - a * d * q;
-      s.sideY = c * q;
-      s.sideZ = a * p - b * d * q;
-      s.upX = b * q - a * d * p;
-      s.upY = c * p;
-      s.upZ = -a * q - b * d * p;
-      x += a * c / 64;
-      y += d / 64;
-      z += b * c / 64;
-    }
-  }
-
-  // Sample nearby pairs on a shifted 3D grid. Match velocities and keep some space.
-  // One partner per bird bounds the work even when the flock turns tightly.
-  const cells = new Uint16Array(64 ** 3);
-  function align(dt) {
-    cells.fill(0);
-    const dx = random(), dy = random(), dz = random();
-    for (let i = 0; i < birds.length; i++) {
-      const a = birds[i];
-      const cell = (Math.floor(18 * a.x + dx) & 63)
-        + 64 * (Math.floor(18 * a.y + dy) & 63)
-        + 4096 * (Math.floor(18 * a.z + dz) & 63);
-      const b = birds[cells[cell] - 1];
-      if (!b) {
-        cells[cell] = i + 1;
-        continue;
-      }
-      cells[cell] = 0;
-      const x = a.x - b.x, y = a.y - b.y, z = a.z - b.z;
-      const distance = Math.sqrt(x * x + y * y + z * z);
-      const push = Math.max(0, .034 - distance) * 150 / (distance + .001);
-      const vx = (5 * (b.vx - a.vx) + push * x) * dt;
-      const vy = (5 * (b.vy - a.vy) + push * y) * dt;
-      const vz = (5 * (b.vz - a.vz) + push * z) * dt;
-      a.vx += vx; b.vx -= vx;
-      a.vy += vy; b.vy -= vy;
-      a.vz += vz; b.vz -= vz;
-    }
-  }
-
-  function mix(a, b, f) {
-    return a + (b - a) * f;
-  }
-
-  function fly(t, dt) {
-    steer(t);
-    if (dt) align(dt);
-    const center = sections[100];
-    for (const bird of birds) {
-      const { u, v, w, rate, phase } = bird;
-      const drift = t * rate * 1.45 + phase;
-      const along = u + .16 * v + .029 * sin(drift);
-      // Interpolate between neighboring sections so that banking stays continuous.
-      const slot = 100 + 64 * along;
-      const i = Math.floor(slot);
-      const a = sections[i], b = sections[i + 1], f = slot - i;
-      const across = (.48 + .1 * sin(4 * u - t)) * v + .025 * cos(drift * .8);
-      const lift = (.109 + .032 * sin(6 * v - 3 * u + 2 * t)) * w + .017 * sin(drift * 1.6)
-        + .1 * sin(4 * v + 2.7 * u - 1.7 * t) * v + .084 * cos(7 * u + 2.4 * v + 2 * t);
-      const x = mix(a.x, b.x, f) - center.x
-        + across * mix(a.sideX, b.sideX, f) + lift * mix(a.upX, b.upX, f);
-      const y = mix(a.y, b.y, f) - center.y
-        + across * mix(a.sideY, b.sideY, f) + lift * mix(a.upY, b.upY, f);
-      const z = mix(a.z, b.z, f) - center.z
-        + across * mix(a.sideZ, b.sideZ, f) + lift * mix(a.upZ, b.upZ, f);
-      if (!dt) {
-        bird.x = x;
-        bird.y = y;
-        bird.z = z;
-        continue;
-      }
-      // Ease into a turn with a slightly different reaction time for each bird.
-      const response = 10 + rate;
-      const damping = Math.exp(-2 * response * dt);
-      const gain = (1 - damping) * response * .5;
-      bird.vx = damping * bird.vx + gain * (x - bird.x);
-      bird.vy = damping * bird.vy + gain * (y - bird.y);
-      bird.vz = damping * bird.vz + gain * (z - bird.z);
-      bird.x += bird.vx * dt;
-      bird.y += bird.vy * dt;
-      bird.z += bird.vz * dt;
-    }
-  }
-
-  let elapsed = .14;
-  const layers = Array.from({ length: 24 }, (_, i) => ({
-    color: `hsl(${193 + i * 1.69} 92% ${53 - .6 * i}% / ${.46 + i * .019})`,
-    points: []
-  }));
-
-  // A fixed view. Compress the edges gently without tracking or rescaling the flock.
-  function project() {
-    for (const layer of layers) layer.points.length = 0;
-    for (const bird of birds) {
-      const perspective = 1 + .18 * bird.z;
-      bird.px = .5 + .49 * Math.tanh(1.21 * bird.x * perspective);
-      bird.py = .5 + .49 * Math.tanh(1.15 * bird.y * perspective);
-      const depth = Math.max(0, Math.min(layers.length - 1, Math.round(12 + 17 * bird.z)));
-      layers[depth].points.push(bird);
-    }
-  }
-
+  // Batch the short strokes by depth. The projected wing area changes on a bank.
+  const layers = 16;
+  const heads = new Int16Array(layers), next = new Int16Array(count);
+  const colors = Array.from({ length: layers }, (_, i) =>
+    `hsl(${195 + 2.28*i} 91% ${50 - .82*i}% / ${.62 + .024*i})`);
+  let remainder = 0;
   function render() {
     const { width, height } = canvas;
-    const size = 2.03 * (width / 550) ** .82;
+    const scale = Math.sqrt(width * height / (count * 54));
+    const lag = step - remainder;
+    heads.fill(-1);
+    for (let i = 0; i < count; i++) {
+      const layer = Math.max(0, Math.min(layers-1, Math.floor(8 + z[i]*.74 + Math.abs(bank[i])*3.5)));
+      next[i] = heads[layer];
+      heads[layer] = i;
+    }
     context.clearRect(0, 0, width, height);
-    for (const layer of layers) {
-      context.fillStyle = layer.color;
-      for (const bird of layer.points) {
-        const r = size * bird.size * (1 + .31 * bird.z);
-        context.fillRect(width * bird.px, height * bird.py, r, r);
+    context.lineCap = "round";
+    for (let layer = 0; layer < layers; layer++) {
+      context.strokeStyle = colors[layer];
+      context.lineWidth = scale * (1.22 + .052 * layer);
+      context.beginPath();
+      for (let i = heads[layer]; i >= 0; i = next[i]) {
+        // Interpolate between physics updates in a fixed, gently compressed view.
+        const depth = 1 + .017 * (z[i] - (vz[i]-speed)*lag);
+        const px = width * (.5 + .49 * Math.tanh((x[i] - vx[i]*lag) * depth / 23));
+        const py = height * (.5 + .49 * Math.tanh((y[i] - vy[i]*lag) * depth / 15));
+        const tilt = bank[i] + .04 * vy[i];
+        const r = scale * size[i] * depth * (.87 + .51 * Math.abs(tilt)) / Math.sqrt(1 + tilt*tilt);
+        context.moveTo(px-r, py-tilt*r);
+        context.lineTo(px+r, py+tilt*r);
       }
+      context.stroke();
     }
   }
-  fly(elapsed, 0);
-  project();
 
-  // Suspend work when the illustration is outside the viewport.
+  // Integrate at 30 Hz, draw at display cadence, and never chase a long backlog.
   let paused = reduceMotion.matches;
   let visible = false;
   let frame, last;
   function tick(now) {
-    const dt = Math.min(now - last, 32) * .00056;
-    if (dt > 0) {
-      last = now;
-      elapsed += dt;
-      fly(elapsed, dt);
-      project();
-      render();
-    }
     frame = requestAnimationFrame(tick);
+    // Skip redundant paints on high-refresh displays. Advance by actual elapsed time.
+    if (now - last < 11) return;
+    remainder += Math.min((now - last) / 1000, 2 * step);
+    last = now;
+    while (remainder >= step) {
+      advance();
+      remainder -= step;
+    }
+    render();
   }
   function update() {
     cancelAnimationFrame(frame);
     control.classList.toggle("paused", paused);
     control.setAttribute("aria-label", paused ? "アニメーションを再生" : "アニメーションを一時停止");
-    if (visible && !paused) {
+    if (visible && !paused && !document.hidden) {
       last = performance.now();
       frame = requestAnimationFrame(tick);
     }
@@ -226,6 +298,7 @@ function drawFlock(canvas) {
     visible = entry.isIntersecting;
     update();
   }).observe(canvas);
+  document.addEventListener("visibilitychange", update);
   reduceMotion.addEventListener("change", () => {
     paused = reduceMotion.matches;
     update();
